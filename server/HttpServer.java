@@ -1,13 +1,11 @@
 package server;
 import errors.*;
-
+import http.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-
-import http.*;
 public class HttpServer {
     public ServerSocket serverSocket;
     private volatile boolean running = false;
@@ -55,11 +53,11 @@ public class HttpServer {
         {
             InputStream input = server.getInputStream();
             ConnectionBuffer connectionBuffer = new ConnectionBuffer();
-            int headerEnd = connectionBuffer.readHeaders(input);
-            HttpParser parser = new HttpParser();
-            byte[] headerBytes = connectionBuffer.getHeaders(headerEnd);
             try
             {
+                int headerEnd = connectionBuffer.readHeaders(input);
+                HttpParser parser = new HttpParser();
+                byte[] headerBytes = connectionBuffer.getHeaders(headerEnd);
                 parser.extractAll(headerBytes);
                 parser.parseRequestLine();
                 parser.parseHeaders();
@@ -67,16 +65,10 @@ public class HttpServer {
                 int contentLength = parser.getContentLength();
                 byte[] body = connectionBuffer.readBody(headerEnd, input, contentLength);
                 HttpRequest request = new HttpRequest(parser.getMethod(),parser.getVersion(),parser.getTarget(),body,parser.getHeaders());
-                byte[] responseBody = "Request received!".getBytes(StandardCharsets.UTF_8);
-                Map<String, String> headers = new HashMap<>();
-                headers.put("Content-Type", "text/plain; charset=utf-8");
-                headers.put("Content-Length", String.valueOf(responseBody.length));
-                headers.put("Connection", "close");
-                HttpResponse response = new HttpResponse(
-                    "HTTP/1.1",
-                    200,
-                    "OK",
-                    headers,
+                String message = "Request received!";
+                byte[] responseBody = message.getBytes(StandardCharsets.UTF_8);
+                HttpResponse response = HttpResponseFactory.create(200,
+                    "text/plain; charset=utf-8",
                     responseBody
                 );
                 ResponseWriter writer = new ResponseWriter();
@@ -109,40 +101,30 @@ public class HttpServer {
             serverSocket.close();
         }
     }
+    
     private void sendErrorResponse(Socket server, int statusCode) throws IOException {
-        String reasonPhrase;
+        byte[] body = ("HTTP Error: " + statusCode + "\n")
+                .getBytes(StandardCharsets.UTF_8);
 
-        switch (statusCode) {
-            case 400:
-                reasonPhrase = "Bad Request";
-                break;
-            case 413:
-                reasonPhrase = "Content Too Large";
-                break;
-            case 501:
-                reasonPhrase = "Not Implemented";
-                break;
-            default:
-                statusCode = 500;
-                reasonPhrase = "Internal Server Error";
+        Map<String, String> additionalHeaders = new HashMap<>();
+
+        if (statusCode == 405) {
+            additionalHeaders.put(
+                "Allow",
+                "GET, HEAD, POST, PUT, DELETE, PATCH, OPTIONS"
+            );
         }
 
-        byte[] body = (reasonPhrase + "\n").getBytes(StandardCharsets.UTF_8);
-
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Content-Type", "text/plain; charset=utf-8");
-        headers.put("Content-Length", String.valueOf(body.length));
-        headers.put("Connection", "close");
-
-        HttpResponse response = new HttpResponse(
-            "HTTP/1.1",
+        HttpResponse response = HttpResponseFactory.create(
             statusCode,
-            reasonPhrase,
-            headers,
-            body
+            "text/plain; charset=utf-8",
+            body,
+            additionalHeaders
         );
+
         ResponseWriter writer = new ResponseWriter();
         byte[] responseBytes = writer.serialize(response);
+
         OutputStream output = server.getOutputStream();
         output.write(responseBytes);
         output.flush();

@@ -8,6 +8,11 @@ public class HttpResponse {
     private final Map<String,String> httpHeaders;
     private final byte[] httpBody;
     public HttpResponse(String httpVersion,int statusCode,String reasonPhrase,Map<String,String> httpHeaders,byte[] httpBody) {
+        if (httpHeaders == null || httpBody == null) {
+            throw new IllegalArgumentException(
+                "Headers and body cannot be null"
+            );
+        }
         this.httpVersion = httpVersion;
         this.statusCode = statusCode;
         this.reasonPhrase = reasonPhrase;

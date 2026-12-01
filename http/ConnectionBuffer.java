@@ -1,5 +1,7 @@
 package http;
 import errors.HttpBodyException;
+import errors.HttpHeaderException;
+import errors.*;
 import java.io.*;
 import java.util.Arrays;
 public class ConnectionBuffer {
@@ -27,27 +29,38 @@ public class ConnectionBuffer {
         }
         return -1;
     }
-    public int readHeaders(InputStream input) throws IOException
-    {
-        while(true)
-        {
+    
+    public int readHeaders(InputStream input) throws IOException, HttpHeaderException {
+
+        while (true) {
+
             int headerEnd = findHeaderEnd();
-            if(headerEnd != -1)
-            {
+
+            if (headerEnd != -1) {
+
                 byte[] headers = getHeaders(headerEnd);
-                if(headers.length > MAX_HEADER_SIZE)
-                {
-                    throw new IOException("Header size exceeds maximum limit");
+
+                if (headers.length > MAX_HEADER_SIZE) {
+                    throw new HttpHeaderException(
+                        "Request headers exceed maximum allowed size",
+                        431
+                    );
                 }
+
                 return headerEnd;
             }
-            if(buffer.size() >= MAX_HEADER_SIZE)
-            {
-                throw new IOException("Header size exceeds maximum limit");
+
+            if (buffer.size() >= MAX_HEADER_SIZE) {
+                throw new HttpHeaderException(
+                    "Request headers exceed maximum allowed size",
+                    431
+                );
             }
+
             readMore(input);
         }
     }
+
     public byte[] getHeaders(int headerEnd)
     {
         byte[] data = buffer.toByteArray();

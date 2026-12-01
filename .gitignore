@@ -13,4 +13,6 @@ out/
 Thumbs.db
 
 #Test Files
-Test.java
+*Test.java
+ResponseWriterTest.java
+ResponseWriterStatusTest.java

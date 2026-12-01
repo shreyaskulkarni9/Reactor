@@ -1,0 +1,111 @@
+
+package http;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class HttpResponseFactory {
+
+    public static HttpResponse create(
+            int statusCode,
+            String contentType,
+            byte[] body) {
+
+        return create(statusCode, contentType, body, new HashMap<>());
+    }
+
+    public static HttpResponse create(
+            int statusCode,
+            String contentType,
+            byte[] body,
+            Map<String, String> additionalHeaders) {
+
+        String reasonPhrase;
+
+        switch (statusCode) {
+            case 200: reasonPhrase = "OK"; break;
+            case 201: reasonPhrase = "Created"; break;
+            case 204: reasonPhrase = "No Content"; break;
+            case 400: reasonPhrase = "Bad Request"; break;
+            case 404: reasonPhrase = "Not Found"; break;
+            case 405: reasonPhrase = "Method Not Allowed"; break;
+            case 413: reasonPhrase = "Content Too Large"; break;
+            case 431: reasonPhrase = "Request Header Fields Too Large"; break;
+            case 500: reasonPhrase = "Internal Server Error"; break;
+            case 501: reasonPhrase = "Not Implemented"; break;
+            case 502: reasonPhrase = "Bad Gateway"; break;
+            case 503: reasonPhrase = "Service Unavailable"; break;
+            case 504: reasonPhrase = "Gateway Timeout"; break;
+
+            default:
+                throw new IllegalArgumentException(
+                    "Unsupported HTTP status code: " + statusCode
+                );
+        }
+
+        if (additionalHeaders == null) {
+            throw new IllegalArgumentException(
+                "Additional headers cannot be null"
+            );
+        }
+
+        // Handle null body
+        if (body == null) {
+            body = new byte[0];
+        }
+
+        // 204 responses cannot contain a message body
+        if (statusCode == 204) {
+            body = new byte[0];
+            contentType = null;
+        }
+
+        Map<String, String> headers = new HashMap<>();
+
+        // Add Content-Type when applicable
+        if (contentType != null) {
+            headers.put("Content-Type", contentType);
+        }
+
+        // Content-Length is not allowed for 204
+        if (statusCode != 204) {
+            headers.put(
+                "Content-Length",
+                String.valueOf(body.length)
+            );
+        }
+
+        headers.put("Connection", "close");
+
+        // Merge caller-provided headers
+        for (Map.Entry<String, String> entry : additionalHeaders.entrySet()) {
+
+            String name = entry.getKey();
+
+            if (name == null || entry.getValue() == null) {
+                throw new IllegalArgumentException(
+                    "Additional header names and values cannot be null"
+                );
+            }
+
+            // Prevent callers from overriding automatically managed headers
+            if (name.equalsIgnoreCase("Content-Length")
+                    || name.equalsIgnoreCase("Content-Type")
+                    || name.equalsIgnoreCase("Connection")) {
+                throw new IllegalArgumentException(
+                    "Cannot override automatically managed header: " + name
+                );
+            }
+
+            headers.put(name, entry.getValue());
+        }
+
+        return new HttpResponse(
+            "HTTP/1.1",
+            statusCode,
+            reasonPhrase,
+            headers,
+            body
+        );
+    }
+}

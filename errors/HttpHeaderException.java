@@ -4,5 +4,8 @@ public class HttpHeaderException extends HttpException {
     {
         super(message,400);
     }
-    
+    public HttpHeaderException(String message,int code)
+    {
+        super(message,code);
+    }
 }
