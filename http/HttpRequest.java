@@ -1,5 +1,8 @@
 package http;
 
+import errors.HttpQueryException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 public class HttpRequest
 {
@@ -8,7 +11,12 @@ public class HttpRequest
     private final Map<String,List<String>> httpHeaders;
     private final String requestTarget;
     private final byte[] httpBody;
-    public HttpRequest(String httpMethod,String httpVersion, String requestTarget,byte[] httpBody,Map<String,List<String>> httpHeaders)
+    private final String path;
+    private final String queryString;
+    private final Map<String, List<String>> queryParams;
+    private Map<String, String> pathParams = Collections.emptyMap();
+
+    public HttpRequest(String httpMethod,String httpVersion, String requestTarget,byte[] httpBody,Map<String,List<String>> httpHeaders) throws HttpQueryException
     {
         this.httpMethod = httpMethod;
         this.httpVersion = httpVersion;
@@ -20,7 +28,48 @@ public class HttpRequest
         this.httpHeaders = Collections.unmodifiableMap(copy);
         this.requestTarget = requestTarget;
         this.httpBody = httpBody.clone();
+        int queryIndex = requestTarget.indexOf('?');
+        if (queryIndex == -1) {
+            this.path = requestTarget;
+            this.queryString = "";
+        } else {
+            this.path = requestTarget.substring(0, queryIndex);
+            this.queryString = requestTarget.substring(queryIndex + 1);
+        }
+        this.queryParams = new HashMap<>();
+        if (!queryString.isEmpty()) {
+            try
+            {
+                String[] pairs = queryString.split("&");
+
+                for (String pair : pairs) {
+                    String[] parts = pair.split("=", 2);
+
+                    String key = URLDecoder.decode(
+                        parts[0], StandardCharsets.UTF_8
+                    );
+
+                    String value = parts.length > 1
+                        ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
+                        : "";
+
+                    queryParams
+                        .computeIfAbsent(key, k -> new ArrayList<>())
+                        .add(value);
+                }
+            }
+            catch (IllegalArgumentException e)
+            {
+                throw new HttpQueryException("Invalid query string: " + queryString);
+            }
+        }
     }
+    public void setPathParams(Map<String, String> params) {
+        this.pathParams = Collections.unmodifiableMap(
+            new HashMap<>(params)
+        );
+    }
+    
     public String getMethod()
     {
         return httpMethod;
@@ -40,5 +89,26 @@ public class HttpRequest
     public byte[] getBody()
     {
         return httpBody.clone();
+    }
+    public String getPath() {
+        return path;
+    }
+
+    public String getQueryString() {
+        return queryString;
+    }
+
+    public List<String> getQueryParams(String key) {
+        List<String> values = queryParams.get(key);
+
+        if (values == null) {
+            return Collections.emptyList();
+        }
+
+        return Collections.unmodifiableList(values);
+    }
+
+    public String getPathParam(String key) {
+        return pathParams.get(key);
     }
 }

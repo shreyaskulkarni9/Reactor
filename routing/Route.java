@@ -8,6 +8,27 @@ public class Route {
         if (path == null || method == null || handler == null) {
             throw new IllegalArgumentException("Path, method, and handler cannot be null.");
         }
+        if (!path.startsWith("/") || path.contains("?")) {
+            throw new IllegalArgumentException("Invalid route path");
+        }
+        
+        String[] segments = path.substring(1).split("/", -1);
+
+        for (String segment : segments) {
+
+            if (segment.startsWith("{") || segment.endsWith("}")) {
+
+                if (!(segment.startsWith("{") && segment.endsWith("}"))) {
+                    throw new IllegalArgumentException("Invalid route parameter");
+                }
+
+                String paramName = segment.substring(1, segment.length() - 1);
+
+                if (!paramName.matches("[a-zA-Z][a-zA-Z0-9_]*")) {
+                    throw new IllegalArgumentException("Invalid route parameter name");
+                }
+            }
+        }
         this.path = path;
         this.method = method.toUpperCase(java.util.Locale.ROOT);
         this.handler = handler;
