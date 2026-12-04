@@ -1,23 +1,51 @@
 package routing;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+import errors.HttpException;
 import http.HttpRequest;
 import http.HttpResponse;
 import http.HttpResponseFactory;
-import java.nio.charset.StandardCharsets;
+import repository.UserRepository;
+import errors.HttpException;
+import models.User;
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 public class UserByIdHandler implements RouteHandler {
 
+    private final UserRepository repository;
+
+    public UserByIdHandler(UserRepository repository) {
+        this.repository = repository;
+    }
+
     @Override
-    public HttpResponse handle(HttpRequest request) {
+    public HttpResponse handle(HttpRequest request) throws HttpException {
 
-        String id = request.getPathParam("id");
+        // 1. Extract the ID from the URL
+        String idValue = request.getPathParam("id");
 
-        String message = "Requested user ID: " + id;
+        int id;
 
-        return HttpResponseFactory.create(
-            200,
-            "text/plain",
-            message.getBytes(StandardCharsets.UTF_8)
-        );
+        try {
+            id = Integer.parseInt(idValue);
+        } catch (NumberFormatException e) {
+            throw new HttpException("Invalid user ID", 400);
+        }
+
+        // 2. Retrieve user from repository
+        User user = repository.findById(id);
+
+        // 3. Check whether user exists
+        if (user == null) {
+            throw new HttpException("User not found", 404);
+        }
+
+        // 4. Return user as JSON
+        try {
+            return HttpResponseFactory.createJson(200, user);
+        } catch (JsonProcessingException e) {
+            throw new HttpException("Failed to serialize user", 500);
+        }
     }
 }

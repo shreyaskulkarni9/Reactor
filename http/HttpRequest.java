@@ -1,9 +1,12 @@
 package http;
+import errors.*;
 
-import errors.HttpQueryException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import json.JsonUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 public class HttpRequest
 {
     private final String httpMethod;
@@ -86,6 +89,38 @@ public class HttpRequest
     {
         return httpHeaders;
     }
+
+    public String getContentType() throws HttpBadRequestException {
+
+        List<String> values = httpHeaders.get("content-type");
+
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+
+        if (values.size() > 1) {
+            throw new HttpBadRequestException(
+                "Multiple Content-Type headers are not allowed"
+            );
+        }
+
+        return values.get(0);
+    }
+
+    public void requireJsonContentType()
+            throws HttpUnsupportedMediaTypeException,HttpBadRequestException {
+
+        String contentType = getContentType();
+
+        if (contentType == null ||
+                !contentType.split(";", 2)[0].trim()
+                        .equalsIgnoreCase("application/json")) {
+
+            throw new HttpUnsupportedMediaTypeException(
+                "Content-Type must be application/json"
+            );
+        }
+    }
     public byte[] getBody()
     {
         return httpBody.clone();
@@ -110,5 +145,19 @@ public class HttpRequest
 
     public String getPathParam(String key) {
         return pathParams.get(key);
+    }
+    public <T> T getJsonBody(Class<T> clazz)
+            throws HttpException {
+
+        requireJsonContentType();
+
+        String json = new String(httpBody, StandardCharsets.UTF_8);
+
+        try {
+            return JsonUtil.fromJson(json, clazz);
+        }
+        catch (JsonProcessingException e) {
+            throw new HttpBadRequestException("Malformed JSON request body");
+        }
     }
 }

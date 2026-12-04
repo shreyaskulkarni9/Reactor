@@ -1,5 +1,8 @@
 package routing;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class Route {
     private final String path;
     private final RouteHandler handler;
@@ -12,6 +15,8 @@ public class Route {
             throw new IllegalArgumentException("Invalid route path");
         }
         
+        Set<String> parameterNames = new HashSet<>();
+
         String[] segments = path.substring(1).split("/", -1);
 
         for (String segment : segments) {
@@ -26,6 +31,12 @@ public class Route {
 
                 if (!paramName.matches("[a-zA-Z][a-zA-Z0-9_]*")) {
                     throw new IllegalArgumentException("Invalid route parameter name");
+                }
+
+                if (!parameterNames.add(paramName)) {
+                    throw new IllegalArgumentException(
+                        "Duplicate route parameter: " + paramName
+                    );
                 }
             }
         }

@@ -3,6 +3,9 @@ package http;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import json.JsonUtil;
+import java.nio.charset.StandardCharsets;
 
 public class HttpResponseFactory {
 
@@ -29,7 +32,9 @@ public class HttpResponseFactory {
             case 400: reasonPhrase = "Bad Request"; break;
             case 404: reasonPhrase = "Not Found"; break;
             case 405: reasonPhrase = "Method Not Allowed"; break;
+            case 409: reasonPhrase = "Conflict"; break;
             case 413: reasonPhrase = "Content Too Large"; break;
+            case 415: reasonPhrase = "Unsupported Media Type"; break;
             case 431: reasonPhrase = "Request Header Fields Too Large"; break;
             case 500: reasonPhrase = "Internal Server Error"; break;
             case 501: reasonPhrase = "Not Implemented"; break;
@@ -108,4 +113,19 @@ public class HttpResponseFactory {
             body
         );
     }
+    public static HttpResponse createJson(
+                int statusCode,
+                Object object
+        ) throws JsonProcessingException {
+
+            String json = JsonUtil.toJson(object);
+
+            byte[] body = json.getBytes(StandardCharsets.UTF_8);
+
+            return create(
+                statusCode,
+                "application/json",
+                body
+            );
+        }
 }

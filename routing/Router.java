@@ -1,6 +1,6 @@
 
 package routing;
-
+import errors.*;
 import http.HttpRequest;
 import http.HttpResponse;
 import http.HttpResponseFactory;
@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 public class Router {
 
     private final List<Route> routes = new ArrayList<>();
@@ -29,7 +30,7 @@ public class Router {
         routes.add(newRoute);
     }
 
-    public HttpResponse handle(HttpRequest request) {
+    public HttpResponse handle(HttpRequest request) throws HttpPathException,HttpException{
 
         Route bestRoute = null;
         Map<String, String> bestParams = null;
@@ -85,7 +86,7 @@ public class Router {
         );
     }
     
-    private Map<String, String> matchPath(String routePath, String requestPath) {
+    private Map<String, String> matchPath(String routePath, String requestPath) throws HttpPathException {
 
         String[] routeParts = routePath.substring(1).split("/", -1);
         String[] requestParts = requestPath.substring(1).split("/", -1);
@@ -120,11 +121,13 @@ public class Router {
                     requestPart.replace("+", "%2B"),
                     StandardCharsets.UTF_8
                 );
-
+                if (decodedValue.isEmpty()) {
+                    return null;
+                }
                 params.put(paramName, decodedValue);
 
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Invalid path encoding", e);
+                throw new HttpPathException("Invalid path encoding");
             }
 
             } else if (!routePart.equals(requestPart)) {
