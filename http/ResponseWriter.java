@@ -6,10 +6,16 @@ import java.util.*;
 
 public class ResponseWriter {
 
+    
     public byte[] serialize(HttpResponse response) {
-        if(response == null) {
+        return serialize(response, false);
+    }
+
+    public byte[] serialize(HttpResponse response, boolean headRequest) {
+        if (response == null) {
             throw new IllegalArgumentException("HttpResponse cannot be null");
         }
+
         boolean hasContentLength = response.getHttpHeaders()
                 .keySet()
                 .stream()
@@ -22,32 +28,49 @@ public class ResponseWriter {
                 );
             }
         }
+
         validateContentLength(response);
         validateStatusLine(response);
         validateHeaders(response);
+
         String statusLine = response.getVersion() + " "
                 + response.getStatusCode() + " "
                 + response.getReasonPhrase() + "\r\n";
+
         StringBuilder headers = new StringBuilder();
+
         for (Map.Entry<String, String> entry : response.getHttpHeaders().entrySet()) {
             headers.append(entry.getKey())
-                   .append(": ")
-                   .append(entry.getValue())
-                   .append("\r\n");
+                .append(": ")
+                .append(entry.getValue())
+                .append("\r\n");
         }
+
         headers.append("\r\n");
+
         String responseHeaders = statusLine + headers;
         byte[] body = response.getHttpBody();
-        byte[] respHeaders = responseHeaders.getBytes(StandardCharsets.ISO_8859_1);
-        ByteArrayOutputStream output = new ByteArrayOutputStream(body.length + respHeaders.length);
+
+        byte[] respHeaders =
+                responseHeaders.getBytes(StandardCharsets.ISO_8859_1);
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream(
+                respHeaders.length + (headRequest ? 0 : body.length)
+        );
+
         try {
             output.write(respHeaders);
-            output.write(body);
+
+            if (!headRequest) {
+                output.write(body);
+            }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to serialize response", e);
         }
+
         return output.toByteArray();
     }
+
     private boolean isValidHeaderName(String name) {
         if(name.matches("^[!#$%&'*+.^_`|~0-9a-zA-Z-]+$"))
         {
@@ -87,7 +110,7 @@ public class ResponseWriter {
             if (!isValidHeaderValue(value)) {
                 throw new IllegalArgumentException("Invalid HTTP header value");
             }
-            // HTTP header names are case-insensitive
+            
             String normalizedName = name.toLowerCase(Locale.ROOT);
             if (!seenHeaders.add(normalizedName)) {
                 throw new IllegalArgumentException(

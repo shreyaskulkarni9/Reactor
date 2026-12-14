@@ -9,7 +9,7 @@ import models.User;
 public class UserRepository {
     private final Map<Integer, User> users = new HashMap<>();
 
-    public boolean create(User user) {
+    public synchronized boolean create(User user) {
         if (users.containsKey(user.getId())) return false;
 
         User copy = new User(
@@ -22,7 +22,7 @@ public class UserRepository {
         return true;
     }
 
-    public User findById(int id) {
+    public synchronized User findById(int id) {
         User user = users.get(id);
 
         if (user == null) return null;
@@ -34,7 +34,7 @@ public class UserRepository {
         );
     }
 
-    public boolean update(int id, User updatedUser) {
+    public synchronized boolean update(int id, User updatedUser) {
         if (!users.containsKey(id)) return false;
 
         User copy = new User(
@@ -47,10 +47,10 @@ public class UserRepository {
         return true;
     }
 
-    public boolean delete(int id) {
+    public synchronized boolean delete(int id) {
         return users.remove(id) != null;
     }
-    public List<User> findAll() {
+    public synchronized List<User> findAll() {
         List<User> result = new ArrayList<>();
 
         for (User user : users.values()) {

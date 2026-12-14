@@ -16,3 +16,4 @@ Thumbs.db
 *Test.java
 ResponseWriterTest.java
 ResponseWriterStatusTest.java
+*.py

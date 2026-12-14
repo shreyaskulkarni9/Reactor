@@ -48,8 +48,16 @@ public class Router {
 
                 pathExists = true;
                 allowedMethods.add(route.getMethod());
+                if (route.getMethod().equalsIgnoreCase("GET")) {
+                    allowedMethods.add("HEAD");
+                }
+                String requestMethod = request.getMethod();
+                boolean methodMatches =
+                    route.getMethod().equalsIgnoreCase(requestMethod)
+                    || (requestMethod.equalsIgnoreCase("HEAD")
+                        && route.getMethod().equalsIgnoreCase("GET"));
 
-                if (route.getMethod().equalsIgnoreCase(request.getMethod())) {
+                if (methodMatches) {
 
                     int priority = getStaticSegmentCount(route.getPath());
 

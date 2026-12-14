@@ -15,7 +15,7 @@ public class HttpParser
     private int bodyStart;
     private String completeRequestLine;
     private String completeHeaders;
-    public static long MAX_BODY_SIZE = 1024*1024;
+    private static final long MAX_BODY_SIZE = 1024*1024;
     private Map<String, List<String>> completeHeadersMap = new HashMap<>();
     public String decodeHeader(byte[] headers)
     {
@@ -280,33 +280,35 @@ public class HttpParser
         if(contentLength > MAX_BODY_SIZE) throw new HttpBodyException("Content-Length Exceeds Maximum Limit",413);
         return (int)contentLength;
     }
+    
     public void validateMessageFraming() throws HttpHeaderException {
-        System.out.println("Headers: " + completeHeadersMap);
-        System.out.println(
-            "Transfer-Encoding exists: " +
-            (completeHeadersMap.get("transfer-encoding") != null)
-        );
-        System.out.println(
-            "Transfer-Encoding count: " +
-            (completeHeadersMap.get("transfer-encoding") == null
-                ? 0
-                : completeHeadersMap.get("transfer-encoding").size())
-        );
-        List<String> transferEncoding = completeHeadersMap.get("transfer-encoding");
-        List<String> contentLength = completeHeadersMap.get("content-length");
+        List<String> transferEncoding =
+                completeHeadersMap.get("transfer-encoding");
+        List<String> contentLength =
+                completeHeadersMap.get("content-length");
         if (transferEncoding != null && contentLength != null) {
             throw new HttpHeaderException(
                 "Conflicting Transfer-Encoding and Content-Length"
             );
         }
-        if (transferEncoding != null && transferEncoding.size() != 1) {
+        if (transferEncoding == null) {
+            return;
+        }
+
+        if (!version.equals("HTTP/1.1")) {
+            throw new HttpHeaderException(
+                "Transfer-Encoding requires HTTP/1.1"
+            );
+        }
+        if (transferEncoding.size() != 1) {
             throw new HttpHeaderException(
                 "Multiple Transfer-Encoding Headers"
             );
         }
-        if (transferEncoding != null) {
+        String encoding = transferEncoding.get(0).trim();
+        if (!encoding.equalsIgnoreCase("chunked")) {
             throw new HttpHeaderException(
-                "Transfer-Encoding is not supported"
+                "Unsupported Transfer-Encoding"
             );
         }
     }
@@ -329,5 +331,45 @@ public class HttpParser
             copy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
         }
         return copy;
+    }
+    public boolean isChunkedTransferEncoding() {
+        List<String> transferEncoding =
+                completeHeadersMap.get("transfer-encoding");
+
+        return transferEncoding != null
+                && transferEncoding.size() == 1
+                && transferEncoding.get(0).trim()
+                        .equalsIgnoreCase("chunked");
+    }
+
+    public Set<String> getConnectionOptions() throws HttpHeaderException {
+
+        Set<String> options = new HashSet<>();
+
+        List<String> connectionHeaders = completeHeadersMap.get("connection");
+
+        if (connectionHeaders == null) {
+            return options;
+        }
+
+        for (String headerValue : connectionHeaders) {
+
+            String[] tokens = headerValue.split(",", -1);
+
+            for (String token : tokens) {
+
+                String option = token.trim();
+
+                if (option.isEmpty() || !isValidName(option)) {
+                    throw new HttpHeaderException(
+                        "Invalid Connection Header"
+                    );
+                }
+
+                options.add(option.toLowerCase(Locale.ROOT));
+            }
+        }
+
+        return Collections.unmodifiableSet(options);
     }
 }

@@ -22,7 +22,7 @@ public class UserByIdHandler implements RouteHandler {
     @Override
     public HttpResponse handle(HttpRequest request) throws HttpException {
 
-        // 1. Extract the ID from the URL
+
         String idValue = request.getPathParam("id");
 
         int id;
@@ -33,15 +33,15 @@ public class UserByIdHandler implements RouteHandler {
             throw new HttpException("Invalid user ID", 400);
         }
 
-        // 2. Retrieve user from repository
+        
         User user = repository.findById(id);
 
-        // 3. Check whether user exists
+        
         if (user == null) {
             throw new HttpException("User not found", 404);
         }
 
-        // 4. Return user as JSON
+        
         try {
             return HttpResponseFactory.createJson(200, user);
         } catch (JsonProcessingException e) {

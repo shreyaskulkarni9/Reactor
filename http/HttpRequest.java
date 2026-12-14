@@ -157,6 +157,7 @@ public class HttpRequest
             return JsonUtil.fromJson(json, clazz);
         }
         catch (JsonProcessingException e) {
+            e.printStackTrace();
             throw new HttpBadRequestException("Malformed JSON request body");
         }
     }

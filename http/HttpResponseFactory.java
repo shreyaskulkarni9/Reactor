@@ -32,6 +32,7 @@ public class HttpResponseFactory {
             case 400: reasonPhrase = "Bad Request"; break;
             case 404: reasonPhrase = "Not Found"; break;
             case 405: reasonPhrase = "Method Not Allowed"; break;
+            case 408: reasonPhrase = "Request Timeout";break;
             case 409: reasonPhrase = "Conflict"; break;
             case 413: reasonPhrase = "Content Too Large"; break;
             case 415: reasonPhrase = "Unsupported Media Type"; break;
@@ -54,12 +55,10 @@ public class HttpResponseFactory {
             );
         }
 
-        // Handle null body
         if (body == null) {
             body = new byte[0];
         }
 
-        // 204 responses cannot contain a message body
         if (statusCode == 204) {
             body = new byte[0];
             contentType = null;
@@ -67,12 +66,12 @@ public class HttpResponseFactory {
 
         Map<String, String> headers = new HashMap<>();
 
-        // Add Content-Type when applicable
+
         if (contentType != null) {
             headers.put("Content-Type", contentType);
         }
 
-        // Content-Length is not allowed for 204
+
         if (statusCode != 204) {
             headers.put(
                 "Content-Length",
@@ -82,7 +81,6 @@ public class HttpResponseFactory {
 
         headers.put("Connection", "close");
 
-        // Merge caller-provided headers
         for (Map.Entry<String, String> entry : additionalHeaders.entrySet()) {
 
             String name = entry.getKey();
@@ -93,7 +91,6 @@ public class HttpResponseFactory {
                 );
             }
 
-            // Prevent callers from overriding automatically managed headers
             if (name.equalsIgnoreCase("Content-Length")
                     || name.equalsIgnoreCase("Content-Type")
                     || name.equalsIgnoreCase("Connection")) {
@@ -126,6 +123,37 @@ public class HttpResponseFactory {
                 statusCode,
                 "application/json",
                 body
+            );
+        }
+
+        public static HttpResponse create(
+                int statusCode,
+                String contentType,
+                byte[] body,
+                Map<String, String> additionalHeaders,
+                boolean keepAlive) {
+
+            HttpResponse response = create(
+                statusCode,
+                contentType,
+                body,
+                additionalHeaders
+            );
+
+            Map<String, String> headers =
+                new HashMap<>(response.getHttpHeaders());
+
+            headers.put(
+                "Connection",
+                keepAlive ? "keep-alive" : "close"
+            );
+
+            return new HttpResponse(
+                response.getVersion(),
+                response.getStatusCode(),
+                response.getReasonPhrase(),
+                headers,
+                response.getHttpBody()
             );
         }
 }

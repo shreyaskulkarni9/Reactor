@@ -19,10 +19,10 @@ public class CreateUserHandler implements RouteHandler {
     @Override
     public HttpResponse handle(HttpRequest request) throws HttpException{
 
-        // 1. Deserialize JSON into a User object
+        
         User user = request.getJsonBody(User.class);
 
-        // 2. Validate the request body
+        
         if (user == null) {
             throw new HttpException("User data cannot be null", 400);
         }
@@ -39,14 +39,12 @@ public class CreateUserHandler implements RouteHandler {
             throw new HttpException("Age cannot be negative", 400);
         }
 
-        // 3. Save the user
         boolean created = repository.create(user);
 
         if (!created) {
             throw new HttpException("User ID already exists", 409);
         }
 
-        // 4. Return the created user as JSON
         try {
             return HttpResponseFactory.createJson(201, user);
         } catch (JsonProcessingException e) {

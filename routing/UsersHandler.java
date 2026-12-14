@@ -20,10 +20,10 @@ public class UsersHandler implements RouteHandler {
     @Override
     public HttpResponse handle(HttpRequest request) throws HttpException {
 
-        // Retrieve all users
+        
         List<User> users = repository.findAll();
 
-        // Return users as JSON
+        
         try {
             return HttpResponseFactory.createJson(200, users);
         } catch (JsonProcessingException e) {
