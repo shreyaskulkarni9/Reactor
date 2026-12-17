@@ -221,6 +221,6 @@ Potential areas for further development include:
 - Project: https://github.com/shreyaskulkarni9/Reactor
 
 ## compile 
-javac -cp ".;lib/*" -d out errors\*.java http\*.java routing\*.java server\*.java json\*.java models\*.java repository\*.java ConnectionBufferTest.java
+javac -cp ".;lib/*" -d out errors\*.java http\*.java routing\*.java server\*.java json\*.java models\*.java repository\*.java
 ## run
 java -cp "out;lib/*" server.HttpServer
