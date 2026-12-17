@@ -172,13 +172,13 @@ The server's configured host and port determine where it accepts connections.
 Once the server is running, use `curl` to send requests to the routes configured in the application.
 
 ```bash
-curl -i http://localhost:8080/
+curl.exe -i http://localhost:9090/
 ```
 
 For a JSON request, use the appropriate implemented CRUD route:
 
 ```bash
-curl -i -X POST http://localhost:8080/your-route \
+curl.exe -i -X POST http://localhost:8080/your-route \
   -H "Content-Type: application/json" \
   -d '{"name":"Alice"}'
 ```
@@ -219,3 +219,8 @@ Potential areas for further development include:
 
 - GitHub: https://github.com/shreyaskulkarni9
 - Project: https://github.com/shreyaskulkarni9/Reactor
+
+## compile 
+javac -cp ".;lib/*" -d out errors\*.java http\*.java routing\*.java server\*.java json\*.java models\*.java repository\*.java ConnectionBufferTest.java
+## run
+java -cp "out;lib/*" server.HttpServer
